@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}لوحة التحكم{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <link rel="stylesheet" href="/static/css/admin.css" />
+</head>
+<body class="admin">
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-logo small">م</div>
+    <div>
+      <div class="title">لوحة التحكم</div>
+      <div class="muted small">{{ admin.username }}</div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="/admin" class="{% if request.url.path == '/admin' %}active{% endif %}">📊 الرئيسية</a>
+    <a href="/admin/branches" class="{% if '/admin/branches' in request.url.path %}active{% endif %}">🏪 الفروع</a>
+    <a href="/admin/categories" class="{% if '/admin/categories' in request.url.path %}active{% endif %}">📦 الأصناف</a>
+    <a href="/admin/products" class="{% if '/admin/products' in request.url.path %}active{% endif %}">🛍️ المنتجات</a>
+    <a href="/admin/members" class="{% if '/admin/members' in request.url.path %}active{% endif %}">👥 الأعضاء</a>
+    <a href="/admin/orders" class="{% if '/admin/orders' in request.url.path %}active{% endif %}">🧾 الطلبات</a>
+  </nav>
+  <div class="sidebar-foot">
+    <a href="/branches" class="btn ghost full">عرض المتجر</a>
+    <a href="/admin/logout" class="btn danger full">تسجيل الخروج</a>
+  </div>
+</aside>
+<main class="admin-main">
+  {% if saved %}<div class="alert success">{{ saved }}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

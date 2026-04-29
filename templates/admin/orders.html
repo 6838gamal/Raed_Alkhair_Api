@@ -1,0 +1,39 @@
+{% extends "admin/_layout.html" %}
+{% block title %}الطلبات{% endblock %}
+{% block content %}
+<div class="page-head"><h2>إدارة الطلبات</h2></div>
+
+<div class="panel">
+  <table class="table">
+    <thead><tr><th>#</th><th>العضو</th><th>الفرع</th><th>السعر</th><th>PV</th><th>الدفع</th><th>الحالة</th><th>التاريخ</th><th>إجراءات</th></tr></thead>
+    <tbody>
+    {% for o in orders %}
+      <tr>
+        <td><a href="/admin/orders/{{ o.id }}">#{{ o.id }}</a></td>
+        <td class="small">{{ o.full_name or '-' }}<br/><span class="muted">{{ o.member_number or '' }}</span></td>
+        <td>{{ o.branch_name }}</td>
+        <td>{{ '%.3f'|format(o.total_price) }}</td>
+        <td>{{ o.total_pv }}</td>
+        <td>{{ o.payment_method }}</td>
+        <td>
+          <form method="post" action="/admin/orders/{{ o.id }}/status" class="inline">
+            <select name="order_status" onchange="this.form.submit()">
+              {% for s in ['pending','confirmed','delivered','cancelled'] %}
+                <option value="{{ s }}" {% if o.order_status == s %}selected{% endif %}>{{ s }}</option>
+              {% endfor %}
+            </select>
+          </form>
+        </td>
+        <td class="small muted">{{ o.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        <td>
+          <a class="btn ghost small" href="/admin/orders/{{ o.id }}">عرض</a>
+          <form method="post" action="/admin/orders/{{ o.id }}/delete" class="inline" onsubmit="return confirm('هل أنت متأكد من الحذف؟')">
+            <button class="btn danger small" type="submit">حذف</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

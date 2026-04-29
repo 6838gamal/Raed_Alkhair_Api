@@ -1,0 +1,38 @@
+{% extends "admin/_layout.html" %}
+{% block title %}طلب #{{ order.id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>طلب #{{ order.id }}</h2>
+  <a class="btn ghost" href="/admin/orders">رجوع للطلبات</a>
+</div>
+<div class="panel">
+  <div class="success-summary">
+    <div><span>العضو</span><strong>{{ order.full_name or '-' }} ({{ order.member_number or '' }})</strong></div>
+    <div><span>الهاتف</span><strong>{{ order.phone or '-' }}</strong></div>
+    <div><span>الفرع</span><strong>{{ order.branch_name }}</strong></div>
+    <div><span>السعر</span><strong>{{ '%.3f'|format(order.total_price) }}</strong></div>
+    <div><span>التوصيل</span><strong>{{ '%.3f'|format(order.delivery_fee) }}</strong></div>
+    <div><span>PV</span><strong>{{ order.total_pv }}</strong></div>
+    <div><span>الدفع</span><strong>{{ order.payment_method }}</strong></div>
+    <div><span>الحالة</span><strong>{{ order.order_status }}</strong></div>
+    <div><span>التاريخ</span><strong>{{ order.created_at.strftime('%Y-%m-%d %H:%M') }}</strong></div>
+  </div>
+</div>
+<div class="panel">
+  <h3>عناصر الطلب</h3>
+  <table class="table">
+    <thead><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>PV</th><th>الإجمالي</th></tr></thead>
+    <tbody>
+    {% for it in items %}
+      <tr>
+        <td>{{ it.product_name or '(محذوف)' }}</td>
+        <td>{{ it.quantity }}</td>
+        <td>{{ '%.3f'|format(it.price_at_purchase) }}</td>
+        <td>{{ it.pv_at_purchase }}</td>
+        <td>{{ '%.3f'|format(it.price_at_purchase * it.quantity) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

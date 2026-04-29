@@ -1,0 +1,75 @@
+{% extends "admin/_layout.html" %}
+{% block title %}الأعضاء{% endblock %}
+{% block content %}
+<div class="page-head"><h2>إدارة الأعضاء</h2></div>
+
+<div class="panel">
+  <h3>إضافة عضو جديد</h3>
+  <form method="post" action="/admin/members/create" class="form grid">
+    <div>
+      <label>رقم العضوية</label>
+      <input name="member_number" required />
+    </div>
+    <div>
+      <label>الاسم الكامل</label>
+      <input name="full_name" required />
+    </div>
+    <div>
+      <label>الهاتف</label>
+      <input name="phone" required />
+    </div>
+    <div>
+      <label>الفرع المفضل</label>
+      <select name="preferred_branch_id" required>
+        {% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="full">
+      <label>العنوان</label>
+      <input name="address" />
+    </div>
+    <div>
+      <label>كلمة المرور</label>
+      <input type="password" name="password" required />
+    </div>
+    <button class="btn primary full" type="submit">إضافة</button>
+  </form>
+</div>
+
+<div class="panel">
+  <h3>قائمة الأعضاء</h3>
+  <table class="table">
+    <thead><tr><th>#</th><th>رقم العضوية</th><th>الاسم</th><th>الهاتف</th><th>الفرع</th><th>إجراءات</th></tr></thead>
+    <tbody>
+    {% for m in members %}
+      <tr>
+        <td>{{ m.id }}</td>
+        <td>{{ m.member_number }}</td>
+        <td>{{ m.full_name }}</td>
+        <td>{{ m.phone }}</td>
+        <td>{{ m.branch_name or '-' }}</td>
+        <td class="actions-cell">
+          <details>
+            <summary class="btn ghost small">تعديل</summary>
+            <form method="post" action="/admin/members/{{ m.id }}/update" class="form mini-form">
+              <input name="member_number" value="{{ m.member_number }}" required />
+              <input name="full_name" value="{{ m.full_name }}" required />
+              <input name="phone" value="{{ m.phone }}" required />
+              <input name="address" value="{{ m.address or '' }}" placeholder="العنوان" />
+              <select name="preferred_branch_id">
+                {% for b in branches %}<option value="{{ b.id }}" {% if b.id == m.preferred_branch_id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+              </select>
+              <input type="password" name="password" placeholder="كلمة مرور جديدة (اختياري)" />
+              <button class="btn primary small" type="submit">حفظ</button>
+            </form>
+          </details>
+          <form method="post" action="/admin/members/{{ m.id }}/delete" class="inline" onsubmit="return confirm('هل أنت متأكد من الحذف؟')">
+            <button class="btn danger small" type="submit">حذف</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

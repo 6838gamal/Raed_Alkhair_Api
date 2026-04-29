@@ -55,6 +55,20 @@ def require_member(request: Request):
     return member
 
 
+def get_current_admin(request: Request):
+    admin_id = request.session.get("admin_id")
+    if not admin_id:
+        return None
+    return query_one("SELECT id, username FROM admins WHERE id = %s", (admin_id,))
+
+
+def require_admin(request: Request):
+    admin = get_current_admin(request)
+    if not admin:
+        return None
+    return admin
+
+
 # ---------- Auth ----------
 
 @app.get("/", response_class=HTMLResponse)
@@ -432,3 +446,406 @@ def api_products(category_id: int):
         (category_id,),
     )
     return JSONResponse(json.loads(json.dumps(rows, default=str)))
+
+
+# ==================== ADMIN PANEL ====================
+
+@app.get("/admin/login", response_class=HTMLResponse)
+def admin_login_page(request: Request):
+    return templates.TemplateResponse(
+        request, "admin/login.html",
+        {"error": request.session.pop("admin_login_error", None)},
+    )
+
+
+@app.post("/admin/login")
+def admin_login_submit(request: Request, username: str = Form(...), password: str = Form(...)):
+    admin = query_one("SELECT * FROM admins WHERE username = %s", (username.strip(),))
+    if not admin or not bcrypt.verify(password, admin["password_hash"]):
+        request.session["admin_login_error"] = "اسم المستخدم أو كلمة المرور غير صحيحة"
+        return RedirectResponse("/admin/login", status_code=303)
+    request.session["admin_id"] = admin["id"]
+    return RedirectResponse("/admin", status_code=303)
+
+
+@app.get("/admin/logout")
+def admin_logout(request: Request):
+    request.session.pop("admin_id", None)
+    return RedirectResponse("/admin/login", status_code=303)
+
+
+def _admin_or_redirect(request: Request):
+    admin = get_current_admin(request)
+    if not admin:
+        return None, RedirectResponse("/admin/login", status_code=303)
+    return admin, None
+
+
+@app.get("/admin", response_class=HTMLResponse)
+def admin_dashboard(request: Request):
+    admin, redir = _admin_or_redirect(request)
+    if redir:
+        return redir
+    counts = {
+        "branches": query_one("SELECT COUNT(*) AS c FROM branches")["c"],
+        "categories": query_one("SELECT COUNT(*) AS c FROM categories")["c"],
+        "products": query_one("SELECT COUNT(*) AS c FROM products")["c"],
+        "members": query_one("SELECT COUNT(*) AS c FROM members")["c"],
+        "orders": query_one("SELECT COUNT(*) AS c FROM orders")["c"],
+    }
+    return templates.TemplateResponse(
+        request, "admin/dashboard.html",
+        {"admin": admin, "counts": counts},
+    )
+
+
+# ---------- Admin: Branches ----------
+
+@app.get("/admin/branches", response_class=HTMLResponse)
+def admin_branches(request: Request):
+    admin, redir = _admin_or_redirect(request)
+    if redir: return redir
+    branches = query_all("SELECT * FROM branches ORDER BY id")
+    return templates.TemplateResponse(
+        request, "admin/branches.html",
+        {"admin": admin, "branches": branches,
+         "saved": request.session.pop("flash", None)},
+    )
+
+
+@app.post("/admin/branches/create")
+def admin_branches_create(request: Request, name: str = Form(...), is_active: str = Form("on")):
+    admin, redir = _admin_or_redirect(request)
+    if redir: return redir
+    active = is_active == "on"
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("INSERT INTO branches (name, is_active) VALUES (%s, %s)", (name.strip(), active))
+    request.session["flash"] = "تمت الإضافة بنجاح"
+    return RedirectResponse("/admin/branches", status_code=303)
+
+
+@app.post("/admin/branches/{branch_id}/update")
+def admin_branches_update(request: Request, branch_id: int, name: str = Form(...), is_active: str = Form("")):
+    admin, redir = _admin_or_redirect(request)
+    if redir: return redir
+    active = is_active == "on"
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("UPDATE branches SET name=%s, is_active=%s WHERE id=%s",
+                        (name.strip(), active, branch_id))
+    request.session["flash"] = "تم التحديث بنجاح"
+    return RedirectResponse("/admin/branches", status_code=303)
+
+
+@app.post("/admin/branches/{branch_id}/delete")
+def admin_branches_delete(request: Request, branch_id: int):
+    admin, redir = _admin_or_redirect(request)
+    if redir: return redir
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM branches WHERE id=%s", (branch_id,))
+    request.session["flash"] = "تم الحذف بنجاح"
+    return RedirectResponse("/admin/branches", status_code=303)
+
+
+# ---------- Admin: Categories ----------
+
+@app.get("/admin/categories", response_class=HTMLResponse)
+def admin_categories(request: Request):
+    admin, redir = _admin_or_redirect(request)
+    if redir: return redir
+    categories = query_all(
+        "SELECT c.*, b.name AS branch_name FROM categories c "
+        "LEFT JOIN branches b ON b.id = c.branch_id ORDER BY c.id"
+    )
+    branches = query_all("SELECT id, name FROM branches ORDER BY id")
+    return templates.TemplateResponse(
+        request, "admin/categories.html",
+        {"admin": admin, "categories": categories, "branches": branches,
+         "saved": request.session.pop("flash", None)},
+    )
+
+
+@app.post("/admin/categories/create")
+def admin_categories_create(
+    request: Request,
+    branch_id: int = Form(...),
+    title: str = Form(...),
+    subtitle: str = Form(""),
+    image_path: str = Form(""),
+):
+    admin, redir = _admin_or_redirect(request)
+    if redir: return redir
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO categories (branch_id, title, subtitle, image_path) VALUES (%s,%s,%s,%s)",
+                (branch_id, title.strip(), subtitle.strip() or None, image_path.strip() or None),
+            )
+    request.session["flash"] = "تمت الإضافة بنجاح"
+    return RedirectResponse("/admin/categories", status_code=303)
+
+
+@app.post("/admin/categories/{category_id}/update")
+def admin_categories_update(
+    request: Request, category_id: int,
+    branch_id: int = Form(...),
+    title: str = Form(...),
+    subtitle: str = Form(""),
+    image_path: str = Form(""),
+):
+    admin, redir = _admin_or_redirect(request)
+    if redir: return redir
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE categories SET branch_id=%s, title=%s, subtitle=%s, image_path=%s WHERE id=%s",
+                (branch_id, title.strip(), subtitle.strip() or None, image_path.strip() or None, category_id),
+            )
+    request.session["flash"] = "تم التحديث بنجاح"
+    return RedirectResponse("/admin/categories", status_code=303)
+
+
+@app.post("/admin/categories/{category_id}/delete")
+def admin_categories_delete(request: Request, category_id: int):
+    admin, redir = _admin_or_redirect(request)
+    if redir: return redir
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM categories WHERE id=%s", (category_id,))
+    request.session["flash"] = "تم الحذف بنجاح"
+    return RedirectResponse("/admin/categories", status_code=303)
+
+
+# ---------- Admin: Products ----------
+
+@app.get("/admin/products", response_class=HTMLResponse)
+def admin_products(request: Request):
+    admin, redir = _admin_or_redirect(request)
+    if redir: return redir
+    products = query_all(
+        "SELECT p.*, c.title AS category_title, b.name AS branch_name "
+        "FROM products p LEFT JOIN categories c ON c.id = p.category_id "
+        "LEFT JOIN branches b ON b.id = c.branch_id ORDER BY p.id"
+    )
+    categories = query_all(
+        "SELECT c.id, c.title, b.name AS branch_name FROM categories c "
+        "LEFT JOIN branches b ON b.id = c.branch_id ORDER BY b.name, c.title"
+    )
+    return templates.TemplateResponse(
+        request, "admin/products.html",
+        {"admin": admin, "products": products, "categories": categories,
+         "saved": request.session.pop("flash", None)},
+    )
+
+
+@app.post("/admin/products/create")
+def admin_products_create(
+    request: Request,
+    category_id: int = Form(...),
+    name: str = Form(...),
+    description: str = Form(""),
+    price_member: Decimal = Form(...),
+    price_non_member: Decimal = Form(...),
+    pv_value: int = Form(0),
+    image_path: str = Form(""),
+    is_available: str = Form("on"),
+):
+    admin, redir = _admin_or_redirect(request)
+    if redir: return redir
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO products (category_id, name, description, price_member, price_non_member, pv_value, image_path, is_available) "
+                "VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
+                (category_id, name.strip(), description.strip() or None,
+                 price_member, price_non_member, pv_value,
+                 image_path.strip() or None, is_available == "on"),
+            )
+    request.session["flash"] = "تمت الإضافة بنجاح"
+    return RedirectResponse("/admin/products", status_code=303)
+
+
+@app.post("/admin/products/{product_id}/update")
+def admin_products_update(
+    request: Request, product_id: int,
+    category_id: int = Form(...),
+    name: str = Form(...),
+    description: str = Form(""),
+    price_member: Decimal = Form(...),
+    price_non_member: Decimal = Form(...),
+    pv_value: int = Form(0),
+    image_path: str = Form(""),
+    is_available: str = Form(""),
+):
+    admin, redir = _admin_or_redirect(request)
+    if redir: return redir
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE products SET category_id=%s, name=%s, description=%s, "
+                "price_member=%s, price_non_member=%s, pv_value=%s, image_path=%s, is_available=%s WHERE id=%s",
+                (category_id, name.strip(), description.strip() or None,
+                 price_member, price_non_member, pv_value,
+                 image_path.strip() or None, is_available == "on", product_id),
+            )
+    request.session["flash"] = "تم التحديث بنجاح"
+    return RedirectResponse("/admin/products", status_code=303)
+
+
+@app.post("/admin/products/{product_id}/delete")
+def admin_products_delete(request: Request, product_id: int):
+    admin, redir = _admin_or_redirect(request)
+    if redir: return redir
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM products WHERE id=%s", (product_id,))
+    request.session["flash"] = "تم الحذف بنجاح"
+    return RedirectResponse("/admin/products", status_code=303)
+
+
+# ---------- Admin: Members ----------
+
+@app.get("/admin/members", response_class=HTMLResponse)
+def admin_members(request: Request):
+    admin, redir = _admin_or_redirect(request)
+    if redir: return redir
+    members = query_all(
+        "SELECT m.*, b.name AS branch_name FROM members m "
+        "LEFT JOIN branches b ON b.id = m.preferred_branch_id ORDER BY m.id DESC"
+    )
+    branches = query_all("SELECT id, name FROM branches ORDER BY id")
+    return templates.TemplateResponse(
+        request, "admin/members.html",
+        {"admin": admin, "members": members, "branches": branches,
+         "saved": request.session.pop("flash", None)},
+    )
+
+
+@app.post("/admin/members/create")
+def admin_members_create(
+    request: Request,
+    member_number: str = Form(...),
+    full_name: str = Form(...),
+    phone: str = Form(...),
+    address: str = Form(""),
+    preferred_branch_id: int = Form(...),
+    password: str = Form(...),
+):
+    admin, redir = _admin_or_redirect(request)
+    if redir: return redir
+    pw_hash = bcrypt.hash(password)
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO members (member_number, full_name, phone, address, preferred_branch_id, password_hash) "
+                "VALUES (%s,%s,%s,%s,%s,%s)",
+                (member_number.strip(), full_name.strip(), phone.strip(),
+                 address.strip() or None, preferred_branch_id, pw_hash),
+            )
+    request.session["flash"] = "تمت الإضافة بنجاح"
+    return RedirectResponse("/admin/members", status_code=303)
+
+
+@app.post("/admin/members/{member_id}/update")
+def admin_members_update(
+    request: Request, member_id: int,
+    member_number: str = Form(...),
+    full_name: str = Form(...),
+    phone: str = Form(...),
+    address: str = Form(""),
+    preferred_branch_id: int = Form(...),
+    password: str = Form(""),
+):
+    admin, redir = _admin_or_redirect(request)
+    if redir: return redir
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            if password.strip():
+                pw_hash = bcrypt.hash(password)
+                cur.execute(
+                    "UPDATE members SET member_number=%s, full_name=%s, phone=%s, address=%s, preferred_branch_id=%s, password_hash=%s WHERE id=%s",
+                    (member_number.strip(), full_name.strip(), phone.strip(),
+                     address.strip() or None, preferred_branch_id, pw_hash, member_id),
+                )
+            else:
+                cur.execute(
+                    "UPDATE members SET member_number=%s, full_name=%s, phone=%s, address=%s, preferred_branch_id=%s WHERE id=%s",
+                    (member_number.strip(), full_name.strip(), phone.strip(),
+                     address.strip() or None, preferred_branch_id, member_id),
+                )
+    request.session["flash"] = "تم التحديث بنجاح"
+    return RedirectResponse("/admin/members", status_code=303)
+
+
+@app.post("/admin/members/{member_id}/delete")
+def admin_members_delete(request: Request, member_id: int):
+    admin, redir = _admin_or_redirect(request)
+    if redir: return redir
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM members WHERE id=%s", (member_id,))
+    request.session["flash"] = "تم الحذف بنجاح"
+    return RedirectResponse("/admin/members", status_code=303)
+
+
+# ---------- Admin: Orders ----------
+
+@app.get("/admin/orders", response_class=HTMLResponse)
+def admin_orders(request: Request):
+    admin, redir = _admin_or_redirect(request)
+    if redir: return redir
+    orders = query_all(
+        "SELECT o.*, m.full_name, m.member_number FROM orders o "
+        "LEFT JOIN members m ON m.id = o.member_id ORDER BY o.id DESC"
+    )
+    return templates.TemplateResponse(
+        request, "admin/orders.html",
+        {"admin": admin, "orders": orders,
+         "saved": request.session.pop("flash", None)},
+    )
+
+
+@app.post("/admin/orders/{order_id}/status")
+def admin_orders_status(request: Request, order_id: int, order_status: str = Form(...)):
+    admin, redir = _admin_or_redirect(request)
+    if redir: return redir
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("UPDATE orders SET order_status=%s WHERE id=%s", (order_status, order_id))
+    request.session["flash"] = "تم تحديث الحالة"
+    return RedirectResponse("/admin/orders", status_code=303)
+
+
+@app.post("/admin/orders/{order_id}/delete")
+def admin_orders_delete(request: Request, order_id: int):
+    admin, redir = _admin_or_redirect(request)
+    if redir: return redir
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM orders WHERE id=%s", (order_id,))
+    request.session["flash"] = "تم حذف الطلب"
+    return RedirectResponse("/admin/orders", status_code=303)
+
+
+@app.get("/admin/orders/{order_id}", response_class=HTMLResponse)
+def admin_order_detail(request: Request, order_id: int):
+    admin, redir = _admin_or_redirect(request)
+    if redir: return redir
+    order = query_one(
+        "SELECT o.*, m.full_name, m.member_number, m.phone FROM orders o "
+        "LEFT JOIN members m ON m.id = o.member_id WHERE o.id = %s",
+        (order_id,),
+    )
+    if not order:
+        raise HTTPException(404, "الطلب غير موجود")
+    items = query_all(
+        "SELECT oi.*, p.name AS product_name FROM order_items oi "
+        "LEFT JOIN products p ON p.id = oi.product_id WHERE oi.order_id = %s",
+        (order_id,),
+    )
+    return templates.TemplateResponse(
+        request, "admin/order_detail.html",
+        {"admin": admin, "order": order, "items": items},
+    )

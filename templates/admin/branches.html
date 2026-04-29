@@ -1,0 +1,45 @@
+{% extends "admin/_layout.html" %}
+{% block title %}الفروع{% endblock %}
+{% block content %}
+<div class="page-head"><h2>إدارة الفروع</h2></div>
+
+<div class="panel">
+  <h3>إضافة فرع جديد</h3>
+  <form method="post" action="/admin/branches/create" class="form row-form">
+    <div class="grow">
+      <label>الاسم</label>
+      <input name="name" required />
+    </div>
+    <label class="check"><input type="checkbox" name="is_active" checked /> مفعّل</label>
+    <button class="btn primary" type="submit">إضافة</button>
+  </form>
+</div>
+
+<div class="panel">
+  <h3>قائمة الفروع</h3>
+  <table class="table">
+    <thead><tr><th>#</th><th>الاسم</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+    <tbody>
+    {% for b in branches %}
+      <tr>
+        <td>{{ b.id }}</td>
+        <td>
+          <form method="post" action="/admin/branches/{{ b.id }}/update" class="form row-form inline-edit">
+            <input name="name" value="{{ b.name }}" required />
+        </td>
+        <td>
+            <label class="check"><input type="checkbox" name="is_active" {% if b.is_active %}checked{% endif %} /> مفعّل</label>
+        </td>
+        <td class="actions-cell">
+            <button class="btn ghost small" type="submit">حفظ</button>
+          </form>
+          <form method="post" action="/admin/branches/{{ b.id }}/delete" class="inline" onsubmit="return confirm('هل أنت متأكد من الحذف؟')">
+            <button class="btn danger small" type="submit">حذف</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

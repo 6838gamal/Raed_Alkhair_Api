@@ -166,6 +166,23 @@ a:hover { text-decoration: underline; }
 .actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 10px; }
 .actions.center { justify-content: center; }
 
+/* Admin link on login screen */
+.admin-link-wrap {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--border);
+}
+.btn.admin-link {
+  background: #1f2933;
+  color: white;
+  width: 100%;
+  text-align: center;
+  display: block;
+  text-decoration: none;
+}
+.btn.admin-link:hover { background: #0f1419; text-decoration: none; }
+.small { font-size: 0.85rem; }
+
 /* Success */
 .success-card {
   background: var(--surface); border-radius: var(--radius); padding: 32px;

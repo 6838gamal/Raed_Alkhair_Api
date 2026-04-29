@@ -1,0 +1,64 @@
+{% extends "admin/_layout.html" %}
+{% block title %}الأصناف{% endblock %}
+{% block content %}
+<div class="page-head"><h2>إدارة الأصناف</h2></div>
+
+<div class="panel">
+  <h3>إضافة صنف جديد</h3>
+  <form method="post" action="/admin/categories/create" class="form grid">
+    <div>
+      <label>الفرع</label>
+      <select name="branch_id" required>
+        {% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label>العنوان</label>
+      <input name="title" required />
+    </div>
+    <div class="full">
+      <label>العنوان الفرعي</label>
+      <input name="subtitle" placeholder="يتم التوصيل خلال 72 ساعة" />
+    </div>
+    <div class="full">
+      <label>مسار الصورة</label>
+      <input name="image_path" placeholder="/static/img/cat.svg" />
+    </div>
+    <button class="btn primary full" type="submit">إضافة</button>
+  </form>
+</div>
+
+<div class="panel">
+  <h3>قائمة الأصناف</h3>
+  <table class="table">
+    <thead><tr><th>#</th><th>الفرع</th><th>العنوان</th><th>الوصف</th><th>إجراءات</th></tr></thead>
+    <tbody>
+    {% for c in categories %}
+      <tr>
+        <td>{{ c.id }}</td>
+        <td>{{ c.branch_name or '-' }}</td>
+        <td>{{ c.title }}</td>
+        <td class="muted small">{{ c.subtitle or '' }}</td>
+        <td class="actions-cell">
+          <details>
+            <summary class="btn ghost small">تعديل</summary>
+            <form method="post" action="/admin/categories/{{ c.id }}/update" class="form mini-form">
+              <select name="branch_id" required>
+                {% for b in branches %}<option value="{{ b.id }}" {% if b.id == c.branch_id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+              </select>
+              <input name="title" value="{{ c.title }}" required />
+              <input name="subtitle" value="{{ c.subtitle or '' }}" placeholder="عنوان فرعي" />
+              <input name="image_path" value="{{ c.image_path or '' }}" placeholder="مسار الصورة" />
+              <button class="btn primary small" type="submit">حفظ</button>
+            </form>
+          </details>
+          <form method="post" action="/admin/categories/{{ c.id }}/delete" class="inline" onsubmit="return confirm('هل أنت متأكد من الحذف؟')">
+            <button class="btn danger small" type="submit">حذف</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

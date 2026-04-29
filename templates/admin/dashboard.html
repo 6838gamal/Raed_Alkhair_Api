@@ -1,0 +1,30 @@
+{% extends "admin/_layout.html" %}
+{% block title %}لوحة التحكم{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>نظرة عامة</h2>
+  <p class="muted">مرحباً {{ admin.username }}</p>
+</div>
+<div class="grid stats">
+  <a class="stat-card" href="/admin/branches">
+    <div class="stat-icon">🏪</div>
+    <div><div class="stat-num">{{ counts.branches }}</div><div class="muted">الفروع</div></div>
+  </a>
+  <a class="stat-card" href="/admin/categories">
+    <div class="stat-icon">📦</div>
+    <div><div class="stat-num">{{ counts.categories }}</div><div class="muted">الأصناف</div></div>
+  </a>
+  <a class="stat-card" href="/admin/products">
+    <div class="stat-icon">🛍️</div>
+    <div><div class="stat-num">{{ counts.products }}</div><div class="muted">المنتجات</div></div>
+  </a>
+  <a class="stat-card" href="/admin/members">
+    <div class="stat-icon">👥</div>
+    <div><div class="stat-num">{{ counts.members }}</div><div class="muted">الأعضاء</div></div>
+  </a>
+  <a class="stat-card" href="/admin/orders">
+    <div class="stat-icon">🧾</div>
+    <div><div class="stat-num">{{ counts.orders }}</div><div class="muted">الطلبات</div></div>
+  </a>
+</div>
+{% endblock %}
