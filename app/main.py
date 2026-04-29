@@ -24,10 +24,24 @@ class bcrypt:
             return False
 
 from app.db import query_all, query_one, get_conn
+from app.init_db import init_db
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+try:
+    init_db()
+except Exception as e:
+    print(f"[init_db] WARNING: {e}")
+
 app = FastAPI(title="متجر الفروع")
+
+@app.on_event("startup")
+def _startup_init_db():
+    try:
+        init_db()
+    except Exception as e:
+        print(f"[init_db startup] WARNING: {e}")
+
 app.add_middleware(
     SessionMiddleware,
     secret_key=os.environ.get("SESSION_SECRET", "dev-secret-change-me"),
