@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}تسجيل الدخول{% endblock %}
+{% block body %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="brand">
+      <div class="brand-logo">م</div>
+      <h1>متجر الفروع</h1>
+      <p class="muted">سجّل دخولك لمتابعة التسوق</p>
+    </div>
+    {% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+    <form method="post" action="/login" class="form">
+      <label>رقم العضوية</label>
+      <input name="member_number" required placeholder="مثال: 823095931" />
+      <label>كلمة المرور</label>
+      <input type="password" name="password" required />
+      <button class="btn primary" type="submit">دخول</button>
+    </form>
+    <p class="center muted">ليس لديك حساب؟ <a href="/register">إنشاء حساب جديد</a></p>
+  </div>
+</div>
+{% endblock %}

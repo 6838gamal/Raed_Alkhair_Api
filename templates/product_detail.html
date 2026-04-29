@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }}{% endblock %}
+{% block body %}
+{% include "_header.html" %}
+<main class="container">
+  <div class="breadcrumb">
+    <a href="/branches">الفروع</a> /
+    <a href="/branches/{{ product.branch_id }}/categories">{{ product.branch_name }}</a> /
+    <a href="/categories/{{ product.category_id }}/products">{{ product.category_title }}</a> /
+    <span>{{ product.name }}</span>
+  </div>
+  <div class="product-detail panel">
+    <div class="product-img big">🧴</div>
+    <div>
+      <h2>{{ product.name }}</h2>
+      <p>{{ product.description or '' }}</p>
+      <div class="prices large">
+        <div class="price-member">{{ '%.3f'|format(product.price_member) }} <small>سعر العضو</small></div>
+        <div class="price-non">{{ '%.3f'|format(product.price_non_member) }} <small>سعر غير العضو</small></div>
+        <div class="pv">{{ product.pv_value }} PV</div>
+      </div>
+      <form method="post" action="/cart/add" class="form row-form">
+        <input type="hidden" name="product_id" value="{{ product.id }}" />
+        <label>الكمية</label>
+        <input type="number" name="quantity" value="1" min="1" style="width:90px" />
+        <button class="btn primary" type="submit">إضافة للسلة</button>
+      </form>
+    </div>
+  </div>
+</main>
+{% endblock %}

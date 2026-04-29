@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}تم الطلب بنجاح{% endblock %}
+{% block body %}
+{% include "_header.html" %}
+<main class="container">
+  <div class="success-card">
+    <div class="check">✓</div>
+    <h2>تم تأكيد طلبك بنجاح</h2>
+    <p>رقم طلبك: <strong>#{{ order.id }}</strong></p>
+    <div class="success-summary">
+      <div><span>الفرع</span><strong>{{ order.branch_name }}</strong></div>
+      <div><span>السعر الإجمالي</span><strong>{{ '%.3f'|format(order.total_price) }}</strong></div>
+      <div><span>مجموع النقاط</span><strong>{{ order.total_pv }} PV</strong></div>
+      <div><span>طريقة الدفع</span><strong>{{ order.payment_method }}</strong></div>
+      <div><span>الحالة</span><strong>{{ order.order_status }}</strong></div>
+    </div>
+    <h3>المنتجات</h3>
+    <table class="table">
+      <thead><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>النقاط</th></tr></thead>
+      <tbody>
+      {% for it in items %}
+        <tr>
+          <td>{{ it.product_name }}</td>
+          <td>{{ it.quantity }}</td>
+          <td>{{ '%.3f'|format(it.price_at_purchase) }}</td>
+          <td>{{ it.pv_at_purchase }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="actions center">
+      <a class="btn primary" href="/branches">متابعة التسوق</a>
+      <a class="btn ghost" href="/profile">طلباتي</a>
+    </div>
+  </div>
+</main>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}سلة المشتريات{% endblock %}
+{% block body %}
+{% include "_header.html" %}
+<main class="container">
+  <div class="page-head"><h2>سلة المشتريات</h2></div>
+  {% if items %}
+  <div class="panel">
+    <table class="table">
+      <thead><tr><th>المنتج</th><th>السعر</th><th>الكمية</th><th>الإجمالي</th><th></th></tr></thead>
+      <tbody>
+      {% for it in items %}
+        <tr>
+          <td>{{ it.product.name }}</td>
+          <td>{{ '%.3f'|format(it.unit_price) }}</td>
+          <td>
+            <form method="post" action="/cart/update" class="inline">
+              <input type="hidden" name="product_id" value="{{ it.product.id }}" />
+              <input type="number" name="quantity" value="{{ it.quantity }}" min="0" style="width:70px" />
+              <button class="btn ghost small" type="submit">تحديث</button>
+            </form>
+          </td>
+          <td>{{ '%.3f'|format(it.line_total) }}</td>
+          <td>
+            <form method="post" action="/cart/remove" class="inline">
+              <input type="hidden" name="product_id" value="{{ it.product.id }}" />
+              <button class="btn danger small" type="submit">حذف</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="totals">
+      <div>المجموع: <strong>{{ '%.3f'|format(total_price) }}</strong></div>
+      <div>النقاط: <strong>{{ total_pv }} PV</strong></div>
+    </div>
+    <div class="actions">
+      <a class="btn ghost" href="/branches">متابعة التسوق</a>
+      <a class="btn primary" href="/checkout">إتمام الطلب</a>
+    </div>
+  </div>
+  {% else %}
+  <p class="muted center">السلة فارغة. <a href="/branches">ابدأ التسوق</a></p>
+  {% endif %}
+</main>
+{% endblock %}

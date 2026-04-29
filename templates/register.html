@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}إنشاء حساب{% endblock %}
+{% block body %}
+<div class="auth-wrap">
+  <div class="auth-card wide">
+    <div class="brand">
+      <div class="brand-logo">م</div>
+      <h1>إنشاء حساب جديد</h1>
+      <p class="muted">أدخل بياناتك لإنشاء عضويتك</p>
+    </div>
+    {% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+    <form method="post" action="/register" class="form grid">
+      <div>
+        <label>رقم العضوية</label>
+        <input name="member_number" required />
+      </div>
+      <div>
+        <label>الاسم الكامل</label>
+        <input name="full_name" required />
+      </div>
+      <div>
+        <label>رقم الهاتف</label>
+        <input name="phone" required />
+      </div>
+      <div>
+        <label>الفرع المفضل</label>
+        <select name="preferred_branch_id" required>
+          {% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="full">
+        <label>العنوان التفصيلي</label>
+        <input name="address" />
+      </div>
+      <div>
+        <label>كلمة المرور</label>
+        <input type="password" name="password" required />
+      </div>
+      <div>
+        <label>تأكيد كلمة المرور</label>
+        <input type="password" name="confirm_password" required />
+      </div>
+      <button class="btn primary full" type="submit">إنشاء الحساب</button>
+    </form>
+    <p class="center muted">لديك حساب؟ <a href="/login">سجّل الدخول</a></p>
+  </div>
+</div>
+{% endblock %}

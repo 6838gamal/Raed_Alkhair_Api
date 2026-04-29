@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ branch.name }} - الأصناف{% endblock %}
+{% block body %}
+{% include "_header.html" %}
+<main class="container">
+  <div class="breadcrumb">
+    <a href="/branches">الفروع</a> / <span>{{ branch.name }}</span>
+  </div>
+  <div class="page-head"><h2>الأصناف في {{ branch.name }}</h2></div>
+  {% if categories %}
+  <div class="grid cards">
+    {% for c in categories %}
+    <a class="card category" href="/categories/{{ c.id }}/products">
+      <div class="card-icon">📦</div>
+      <div>
+        <h3>{{ c.title }}</h3>
+        <p class="muted">{{ c.subtitle or '' }}</p>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted center">لا توجد أصناف في هذا الفرع حالياً</p>
+  {% endif %}
+</main>
+{% endblock %}

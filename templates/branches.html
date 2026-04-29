@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}الفروع{% endblock %}
+{% block body %}
+{% include "_header.html" %}
+<main class="container">
+  <div class="page-head">
+    <h2>اختر الفرع</h2>
+    <p class="muted">مرحباً {{ member.full_name }}</p>
+  </div>
+  <div class="grid cards">
+    {% for b in branches %}
+    <a class="card branch" href="/branches/{{ b.id }}/categories">
+      <div class="card-icon">🏪</div>
+      <div>
+        <h3>{{ b.name }}</h3>
+        <p class="muted">عرض الأصناف</p>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</main>
+{% endblock %}

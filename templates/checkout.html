@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}إتمام الطلب{% endblock %}
+{% block body %}
+{% include "_header.html" %}
+<main class="container">
+  <div class="page-head"><h2>إتمام الطلب</h2></div>
+  <div class="panel">
+    <h3>ملخص الطلب</h3>
+    <table class="table">
+      <thead><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead>
+      <tbody>
+        {% for it in items %}
+        <tr>
+          <td>{{ it.product.name }}</td>
+          <td>{{ it.quantity }}</td>
+          <td>{{ '%.3f'|format(it.unit_price) }}</td>
+          <td>{{ '%.3f'|format(it.line_total) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="totals">
+      <div>المجموع: <strong>{{ '%.3f'|format(total_price) }}</strong></div>
+      <div>النقاط: <strong>{{ total_pv }} PV</strong></div>
+    </div>
+
+    <form method="post" action="/checkout" class="form">
+      <h3>طريقة الدفع</h3>
+      <label class="radio"><input type="radio" name="payment_method" value="محفظة" checked /> محفظة</label>
+      <label class="radio"><input type="radio" name="payment_method" value="عند الاستلام" /> عند الاستلام</label>
+
+      <label>رسوم التوصيل</label>
+      <input type="number" step="0.001" name="delivery_fee" value="0" />
+
+      <button class="btn primary" type="submit">تأكيد الطلب</button>
+    </form>
+  </div>
+</main>
+{% endblock %}

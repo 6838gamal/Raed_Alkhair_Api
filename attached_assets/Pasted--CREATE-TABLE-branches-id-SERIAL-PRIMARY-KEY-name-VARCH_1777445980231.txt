@@ -1,0 +1,58 @@
+أريد عمل تطبيق فاستابي بوستجر سكل
+
+CREATE TABLE branches (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE, -- مثال: "اونلاين النجف"
+    is_active BOOLEAN DEFAULT TRUE
+);
+
+CREATE TABLE categories (
+    id SERIAL PRIMARY KEY,
+    branch_id INTEGER REFERENCES branches(id) ON DELETE CASCADE,
+    title VARCHAR(100) NOT NULL,        -- "المكملات الغذائية"
+    subtitle TEXT,                     -- "يتم التوصيل خلال 72 ساعة"
+    image_path TEXT                    -- مسار الصورة في السيرفر
+);
+
+CREATE TABLE products (
+    id SERIAL PRIMARY KEY,
+    category_id INTEGER REFERENCES categories(id) ON DELETE CASCADE,
+    name VARCHAR(150) NOT NULL,        -- "كريم شجرة الشاي"
+    description TEXT,                  -- الوصف الطويل الظاهر في شاشة الطلب
+    price_member DECIMAL(10, 3),       -- سعر العضو (مثلاً 11.088)
+    price_non_member DECIMAL(10, 3),   -- سعر غير العضو (مثلاً 14.245)
+    pv_value INTEGER,                  -- قيمة النقاط (6pv)
+    image_path TEXT,
+    is_available BOOLEAN DEFAULT TRUE
+);
+
+CREATE TABLE members (
+    id SERIAL PRIMARY KEY,
+    member_number VARCHAR(50) UNIQUE NOT NULL, -- "823095931"
+    full_name VARCHAR(150) NOT NULL,
+    phone VARCHAR(20) NOT NULL,
+    address TEXT,                             -- العنوان التفصيلي
+    preferred_branch_id INTEGER REFERENCES branches(id),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE orders (
+    id SERIAL PRIMARY KEY,              -- هذا هو "رقم طلبك" الظاهر في شاشة النجاح
+    member_id INTEGER REFERENCES members(id),
+    branch_name VARCHAR(100),           -- الفرع الذي تم الطلب منه
+    total_pv INTEGER,                   -- مجموع النقاط الكلي
+    total_price DECIMAL(10, 3),         -- السعر الكلي المدفوع
+    delivery_fee DECIMAL(10, 3) DEFAULT 0,
+    payment_method VARCHAR(50),         -- "محفظة"، "عند الاستلام"
+    order_status VARCHAR(20) DEFAULT 'pending', 
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE order_items (
+    id SERIAL PRIMARY KEY,
+    order_id INTEGER REFERENCES orders(id) ON DELETE CASCADE,
+    product_id INTEGER REFERENCES products(id),
+    quantity INTEGER NOT NULL,          -- الكمية المختارة لكل منتج
+    price_at_purchase DECIMAL(10, 3),   -- السعر وقت الشراء (لحفظ السجل)
+    pv_at_purchase INTEGER              -- النقاط وقت الشراء
+);

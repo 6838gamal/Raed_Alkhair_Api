@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ category.title }}{% endblock %}
+{% block body %}
+{% include "_header.html" %}
+<main class="container">
+  <div class="breadcrumb">
+    <a href="/branches">الفروع</a> /
+    <a href="/branches/{{ category.branch_id }}/categories">{{ category.branch_name }}</a> /
+    <span>{{ category.title }}</span>
+  </div>
+  <div class="page-head"><h2>{{ category.title }}</h2></div>
+  {% if products %}
+  <div class="grid products">
+    {% for p in products %}
+    <div class="product-card">
+      <div class="product-img">🧴</div>
+      <h3>{{ p.name }}</h3>
+      <div class="prices">
+        <div class="price-member">{{ '%.3f'|format(p.price_member) }} <small>سعر العضو</small></div>
+        <div class="price-non">{{ '%.3f'|format(p.price_non_member) }} <small>سعر غير العضو</small></div>
+        <div class="pv">{{ p.pv_value }} PV</div>
+      </div>
+      <div class="actions">
+        <a class="btn ghost" href="/products/{{ p.id }}">التفاصيل</a>
+        <form method="post" action="/cart/add" class="inline">
+          <input type="hidden" name="product_id" value="{{ p.id }}" />
+          <input type="hidden" name="quantity" value="1" />
+          <button class="btn primary" type="submit">إضافة للسلة</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted center">لا توجد منتجات في هذا الصنف حالياً</p>
+  {% endif %}
+</main>
+{% endblock %}
